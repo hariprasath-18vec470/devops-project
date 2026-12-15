@@ -1,0 +1,7 @@
+RG="rg-fincore-puppet"
+VNET="vnet-fincore"
+DNS_ZONE="fincore.internal"
+
+az network private-dns zone create -g "$RG" -n "$DNS_ZONE"
+az network private-dns link vnet create -g "$RG" \
+  -z "$DNS_ZONE" -n "link-$VNET" -v "$VNET" -e false
