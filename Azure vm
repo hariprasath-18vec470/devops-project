@@ -1,0 +1,42 @@
+# Run in Azure Cloud Shell or local terminal logged into `az login`
+RG="rg-fincore-puppet"
+LOC="centralindia"
+VNET="vnet-fincore"
+SUBNET="sn-main"
+DNS_ZONE="fincore.internal"
+ADMIN_USER="azureuser"
+SSH_KEY_PATH="$HOME/.ssh/id_rsa.pub"
+
+az group create -n "$RG" -l "$LOC"
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.10.0.0/16 \
+  --subnet-name "$SUBNET" \
+  --subnet-prefix 10.10.1.0/24
+
+az network private-dns zone create -g "$RG" -n "$DNS_ZONE"
+az network private-dns link vnet create -g "$RG" \
+  -z "$DNS_ZONE" -n "link-$VNET" -v "$VNET" -e false
+
+# Create VMs with static private IPs
+az vm create -g "$RG" -n vm-puppet --image Ubuntu2204 --size Standard_B2ms \
+  --vnet-name "$VNET" --subnet "$SUBNET" --private-ip-address 10.10.1.10 \
+  --admin-username "$ADMIN_USER" --ssh-key-values "$SSH_KEY_PATH" --public-ip-sku Standard
+
+for name_ip in "vm-lb01:10.10.1.11" "vm-web01:10.10.1.12" "vm-db01:10.10.1.13"; do
+  VM_NAME="${name_ip%%:*}"
+  VM_IP="${name_ip##*:}"
+  az vm create -g "$RG" -n "$VM_NAME" --image Ubuntu2204 --size Standard_B2s \
+    --vnet-name "$VNET" --subnet "$SUBNET" --private-ip-address "$VM_IP" \
+    --admin-username "$ADMIN_USER" --ssh-key-values "$SSH_KEY_PATH" --public-ip-sku Standard
+done
+
+# Open SSH (22) and HTTP (80) on LB/Web as needed (restrict source IP in production)
+az network nsg rule create -g "$RG" --nsg-name vm-lb01NSG --name Allow-HTTP \
+  --priority 1010 --access Allow --protocol Tcp --destination-port-ranges 80
+
+# Register Private DNS A records
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n puppet -a 10.10.1.10
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n lb01   -a 10.10.1.11
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n web01  -a 10.10.1.12
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n db01   -a 10.10.1.13
