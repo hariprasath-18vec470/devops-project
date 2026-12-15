@@ -1,4 +1,9 @@
-az account show --output table
-az provider show -n Microsoft.Compute --query "{Namespace:namespace, RegistrationState:registrationState}" -o table
-az provider register --namespace Microsoft.Compute --wait
-az provider register --namespace Microsoft.Network --wait
+az vm create -g rg-fincore-puppet -n vm-puppet \
+  --image Ubuntu2204 \
+  --size Standard_B2s \
+  --vnet-name vnet-fincore \
+  --subnet snet-fincore \
+  --private-ip-address 10.10.1.10 \
+  --admin-username azureuser \
+  --ssh-key-values ~/.ssh/id_rsa.pub \
+  --public-ip-sku Standard
