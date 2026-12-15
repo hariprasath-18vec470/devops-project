@@ -1,0 +1,14 @@
+RG="rg-fincore-puppet"
+LOC="centralindia"
+VNET="vnet-fincore"
+SUBNET="sn-main"
+DNS_ZONE="fincore.internal"
+
+az network vnet create -g "$RG" -n "$VNET" \
+  --address-prefix 10.10.0.0/16 \
+  --subnet-name "$SUBNET" \
+  --subnet-prefix 10.10.1.0/24
+
+az network private-dns zone create -g "$RG" -n "$DNS_ZONE"
+az network private-dns link vnet create -g "$RG" \
+  -z "$DNS_ZONE" -n "link-$VNET" -v "$VNET" -e false
