@@ -1,0 +1,19 @@
+ADMIN_USER="azureuser"
+SSH_KEY_PATH="$HOME/.ssh/id_rsa.pub"
+
+az vm create -g "$RG" -n vm-puppet --image Ubuntu2204 --size Standard_B2ms \
+  --vnet-name "$VNET" --subnet "$SUBNET" --private-ip-address 10.10.1.10 \
+  --admin-username "$ADMIN_USER" --ssh-key-values "$SSH_KEY_PATH" --public-ip-sku Standard
+
+for name_ip in "vm-lb01:10.10.1.11" "vm-web01:10.10.1.12" "vm-db01:10.10.1.13"; do
+  VM_NAME="${name_ip%%:*}"
+  VM_IP="${name_ip##*:}"
+  az vm create -g "$RG" -n "$VM_NAME" --image Ubuntu2204 --size Standard_B2s \
+    --vnet-name "$VNET" --subnet "$SUBNET" --private-ip-address "$VM_IP" \
+    --admin-username "$ADMIN_USER" --ssh-key-values "$SSH_KEY_PATH" --public-ip-sku Standard
+done
+
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n puppet -a 10.10.1.10
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n lb01   -a 10.10.1.11
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n web01  -a 10.10.1.12
+az network private-dns record-set a add-record -g "$RG" -z "$DNS_ZONE" -n db01   -a 10.10.1.13
