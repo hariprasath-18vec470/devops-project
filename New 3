@@ -1,14 +1,2 @@
-RG="rg-fincore-puppet"
-VNET="vnet-fincore"
-SUBNET="snet-fincore"
-ADMIN_USER="azureuser"
-SSH_KEY_PATH="$HOME/.ssh/id_rsa.pub"
-
-for name_ip in "vm-lb01:10.10.1.11" "vm-web01:10.10.1.12" "vm-db01:10.10.1.13"; do
-  VM_NAME="${name_ip%%:*}"
-  VM_IP="${name_ip##*:}"
-  az vm show -g "$RG" -n "$VM_NAME" >/dev/null 2>&1 || \
-  az vm create -g "$RG" -n "$VM_NAME" --image Ubuntu2204 --size Standard_B2s \
-    --vnet-name "$VNET" --subnet "$SUBNET" --private-ip-address "$VM_IP" \
-    --admin-username "$ADMIN_USER" --ssh-key-values "$SSH_KEY_PATH" --public-ip-sku Standard
-done
+az account show --output table
+az provider show -n Microsoft.Compute --query "{Namespace:namespace, RegistrationState:registrationState}" -o table
