@@ -1,2 +1,4 @@
 az account show --output table
 az provider show -n Microsoft.Compute --query "{Namespace:namespace, RegistrationState:registrationState}" -o table
+az provider register --namespace Microsoft.Compute --wait
+az provider register --namespace Microsoft.Network --wait
